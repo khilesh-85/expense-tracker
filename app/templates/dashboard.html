@@ -1,100 +1,298 @@
 {% extends "base.html" %}
-
-{% block title %}Dashboard{% endblock %}
+{% block title %}Dashboard — FinTrack{% endblock %}
 
 {% block content %}
 
-<h2>Dashboard</h2>
+<!-- Page header -->
+<div class="page-header">
+  <h2>Good day, {{ current_user.username }} 👋</h2>
+  <p>Here's your financial overview</p>
+</div>
 
+<!-- ── STAT CARDS ── -->
 <div class="stats">
-    <div class="stat income">
-        <h3>Total Income</h3>
-        <p>₹{{ total_income }}</p>
-    </div>
+  <div class="stat income">
+    <div class="stat-icon">📈</div>
+    <div class="stat-label">Total Income</div>
+    <div class="stat-value">₹{{ "%.2f"|format(total_income) }}</div>
+    <div class="stat-sub">All-time earnings</div>
+  </div>
+  <div class="stat expense">
+    <div class="stat-icon">📉</div>
+    <div class="stat-label">Total Expenses</div>
+    <div class="stat-value">₹{{ "%.2f"|format(total_expense) }}</div>
+    <div class="stat-sub">All-time spending</div>
+  </div>
+  <div class="stat balance">
+    <div class="stat-icon">💰</div>
+    <div class="stat-label">Balance</div>
+    <div class="stat-value">₹{{ "%.2f"|format(balance) }}</div>
+    <div class="stat-sub">Available funds</div>
 
-    <div class="stat expense">
-        <h3>Total Expense</h3>
-        <p>₹{{ total_expense }}</p>
+    <!-- spending ratio bar -->
+    {% if total_income > 0 %}
+    <div class="progress-bar-wrap">
+      <div class="progress-label">
+        <span>Spent</span>
+        <span>{{ "%.0f"|format((total_expense / total_income) * 100) }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: {{ [((total_expense / total_income) * 100), 100]|min }}%"></div>
+      </div>
     </div>
-
-    <div class="stat balance">
-        <h3>Balance</h3>
-        <p>₹{{ balance }}</p>
-    </div>
+    {% endif %}
+  </div>
 </div>
 
-<div class="card">
-    <h3>Spending by Category</h3>
-    <canvas id="expenseChart"></canvas>
-</div>
+<!-- ── CHARTS ── -->
+{% if categories %}
+<div class="chart-grid">
+  <div class="card">
+    <div class="card-title">
+      <div class="title-icon">🍩</div>
+      Spending by Category
+    </div>
+    <div class="chart-wrap">
+      <canvas id="doughnutChart"></canvas>
+    </div>
+  </div>
 
+  <div class="card">
+    <div class="card-title">
+      <div class="title-icon">📊</div>
+      Category Breakdown
+    </div>
+    <div class="chart-wrap">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── ADD TRANSACTION ── -->
 <div class="card">
-    <h3>Add Transaction</h3>
-    <form method="POST" action="/add">
-        <input type="number" step="0.01" name="amount" placeholder="Amount" required>
-        <input type="text" name="category" placeholder="Category" required>
-        <select name="type">
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
+  <div class="card-title">
+    <div class="title-icon">➕</div>
+    Add Transaction
+  </div>
+
+  <form method="POST" action="/add">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="amount">Amount (₹)</label>
+        <input type="number" id="amount" name="amount" step="0.01" min="0.01" placeholder="0.00" required>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Category</label>
+        <input type="text" id="category" name="category" placeholder="e.g. Food, Transport" list="cat-suggestions" required>
+        <datalist id="cat-suggestions">
+          <option value="Food">
+          <option value="Transport">
+          <option value="Shopping">
+          <option value="Health">
+          <option value="Bills">
+          <option value="Salary">
+          <option value="Entertainment">
+          <option value="Other">
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="type">Type</label>
+        <select id="type" name="type">
+          <option value="income">📈 Income</option>
+          <option value="expense">📉 Expense</option>
         </select>
-        <input type="date" name="date" required>
-        <button type="submit">Add</button>
-    </form>
+      </div>
+
+      <div class="form-group">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" required>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Add Transaction</button>
+  </form>
 </div>
 
+<!-- ── TRANSACTION HISTORY ── -->
 <div class="card">
-    <h3>Transactions</h3>
-
+  <div class="card-title">
+    <div class="title-icon">📋</div>
+    Transaction History
     {% if transactions %}
+      <span style="margin-left:auto; font-size:12px; font-weight:400; color:var(--text-muted);">
+        {{ transactions|length }} record{{ 's' if transactions|length != 1 }}
+      </span>
+    {% endif %}
+  </div>
+
+  {% if transactions %}
+  <div class="table-wrap">
     <table>
+      <thead>
         <tr>
-            <th>Date</th>
-            <th>Category</th>
-            <th>Type</th>
-            <th>Amount</th>
-            <th>Action</th>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Type</th>
+          <th style="text-align:right;">Amount</th>
+          <th style="text-align:center;">Action</th>
         </tr>
-        {% for t in transactions %}
+      </thead>
+      <tbody>
+        {% for t in transactions | sort(attribute='date', reverse=True) %}
         <tr>
-            <td>{{ t.date }}</td>
-            <td>{{ t.category }}</td>
-            <td>{{ t.type }}</td>
-            <td>₹{{ t.amount }}</td>
-            <td>
-                <a href="/delete/{{ t.id }}"
-                   onclick="return confirm('Delete this transaction?')">
-                    ❌
-                </a>
-            </td>
+          <td style="color:var(--text-muted); font-size:13px;">
+            {{ t.date.strftime('%d %b %Y') }}
+          </td>
+          <td>
+            <span class="category-chip">
+              <span class="cat-dot cat-{{ t.category|lower }}"></span>
+              {{ t.category }}
+            </span>
+          </td>
+          <td>
+            <span class="badge badge-{{ t.type }}">
+              {{ '▲' if t.type == 'income' else '▼' }}
+              {{ t.type }}
+            </span>
+          </td>
+          <td style="text-align:right;">
+            <span class="amount-cell amount-{{ t.type }}">
+              {{ '+' if t.type == 'income' else '-' }}₹{{ "%.2f"|format(t.amount) }}
+            </span>
+          </td>
+          <td style="text-align:center;">
+            <a href="/delete/{{ t.id }}"
+               class="del-link"
+               onclick="return confirm('Delete this transaction?')"
+               title="Delete">🗑</a>
+          </td>
         </tr>
         {% endfor %}
+      </tbody>
     </table>
-    {% else %}
-        <p>No transactions yet.</p>
-    {% endif %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📭</div>
+    <p>No transactions yet. Add your first one above to get started!</p>
+  </div>
+  {% endif %}
 </div>
 
-{% endblock %}  <!-- ✅ closes block content -->
+{% endblock %}
+
 
 {% block scripts %}
 <script>
-const ctx = document.getElementById('expenseChart');
+/* ── shared colours ── */
+const COLORS = [
+  '#3b82f6','#8b5cf6','#06b6d4','#10b981',
+  '#f59e0b','#f43f5e','#a855f7','#ec4899'
+];
 
-new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-        labels: {{ categories | safe }},
-        datasets: [{
-            data: {{ amounts | safe }},
-            backgroundColor: [
-                '#ff7675',
-                '#74b9ff',
-                '#ffeaa7',
-                '#55efc4',
-                '#a29bfe'
-            ]
-        }]
-    }
+const chartDefaults = {
+  font: { family: "'DM Sans', sans-serif", size: 12 },
+  color: getComputedStyle(document.documentElement)
+              .getPropertyValue('--text-muted').trim() || '#8b9cc8'
+};
+Chart.defaults.color = chartDefaults.color;
+Chart.defaults.font  = chartDefaults.font;
+
+const isDark = () => !document.body.classList.contains('light-mode');
+
+const cats    = {{ categories | tojson | safe }};
+const amounts = {{ amounts    | tojson | safe }};
+
+{% if categories %}
+/* ── Doughnut chart ── */
+const dCtx = document.getElementById('doughnutChart');
+const doughnutChart = new Chart(dCtx, {
+  type: 'doughnut',
+  data: {
+    labels: cats,
+    datasets: [{
+      data: amounts,
+      backgroundColor: COLORS.slice(0, cats.length),
+      borderColor: 'transparent',
+      hoverOffset: 8,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    cutout: '68%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          boxWidth: 10,
+          boxHeight: 10,
+          padding: 14,
+          color: '#8b9cc8'
+        }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ₹${ctx.parsed.toFixed(2)}`
+        }
+      }
+    },
+    animation: { animateScale: true, duration: 800 }
+  }
+});
+
+/* ── Bar chart ── */
+const bCtx = document.getElementById('barChart');
+const barChart = new Chart(bCtx, {
+  type: 'bar',
+  data: {
+    labels: cats,
+    datasets: [{
+      label: 'Spent (₹)',
+      data: amounts,
+      backgroundColor: COLORS.slice(0, cats.length).map(c => c + 'aa'),
+      borderColor: COLORS.slice(0, cats.length),
+      borderWidth: 1.5,
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ₹${ctx.parsed.y.toFixed(2)}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { color: '#8b9cc8' }
+      },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: {
+          color: '#8b9cc8',
+          callback: v => '₹' + v
+        }
+      }
+    },
+    animation: { duration: 700 }
+  }
+});
+{% endif %}
+
+/* ── Set today as default date ── */
+document.addEventListener('DOMContentLoaded', () => {
+  const dateInput = document.getElementById('date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = new Date().toISOString().split('T')[0];
+  }
 });
 </script>
-{% endblock %}  <!-- ✅ closes block scripts -->
+{% endblock %}

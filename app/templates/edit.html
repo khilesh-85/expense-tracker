@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Edit Transaction — FinTrack{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="min-height: auto; padding-top: 20px;">
+  <div class="auth-card" style="max-width: 500px;">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">✏️</div>
+      <span class="auth-logo-text">Edit Transaction</span>
+    </div>
+
+    <p class="auth-sub">Update the details below</p>
+
+    <form method="POST" class="auth-form">
+      <div class="form-group">
+        <label for="amount">Amount (₹)</label>
+        <input type="number" id="amount" name="amount"
+               step="0.01" min="0.01"
+               value="{{ t.amount }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Category</label>
+        <input type="text" id="category" name="category"
+               value="{{ t.category }}" list="cat-suggestions" required>
+        <datalist id="cat-suggestions">
+          <option value="Food">
+          <option value="Transport">
+          <option value="Shopping">
+          <option value="Health">
+          <option value="Bills">
+          <option value="Salary">
+          <option value="Entertainment">
+          <option value="Other">
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label for="type">Type</label>
+        <select id="type" name="type">
+          <option value="income"  {% if t.type == 'income'  %}selected{% endif %}>📈 Income</option>
+          <option value="expense" {% if t.type == 'expense' %}selected{% endif %}>📉 Expense</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date"
+               value="{{ t.date }}" required>
+      </div>
+
+      <button type="submit" style="margin-top:8px;">Save changes →</button>
+    </form>
+
+    <p class="auth-footer">
+      <a href="/dashboard">← Back to Dashboard</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

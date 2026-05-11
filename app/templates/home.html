@@ -1,7 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}FinTrack — Smart Expense Tracker{% endblock %}
 
 {% block content %}
-<h1>Expense Tracker</h1>
-<p>Track your income and expenses in one place.</p>
+<div class="home-hero">
+  <h1>Track every rupee,<br>own your future.</h1>
+  <p>A beautifully simple way to monitor income, expenses, and build financial clarity.</p>
+
+  <div class="hero-cta-group">
+    <a href="/register" class="btn btn-primary" style="padding:13px 30px; font-size:15px; width:auto; text-decoration:none;">
+      Get started free →
+    </a>
+    <a href="/login" class="btn-outline">Sign in</a>
+  </div>
+
+  <div class="hero-chips">
+    <span class="hero-chip">📊 Real-time analytics</span>
+    <span class="hero-chip">🔒 Secure &amp; private</span>
+    <span class="hero-chip">📱 Responsive design</span>
+    <span class="hero-chip">🌙 Dark mode</span>
+    <span class="hero-chip">📅 Date filtering</span>
+  </div>
+</div>
 {% endblock %}

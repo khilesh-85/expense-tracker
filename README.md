@@ -22,4 +22,5 @@ A full-stack expense tracker web app built with Flask.
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
+python create_db.py
 python run.py
